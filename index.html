@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ev Tamir Atölyesi v1.1 — Dikiş Makinesi</title>
+  <title>Ev Tamir Atölyesi v1.2 — Zamanlama & Arıza Simülatörü</title>
   <style>
     :root {
-      --bg: #12161c;
-      --panel: #1b222c;
-      --panel-2: #242e3b;
+      --bg: #0f141a;
+      --panel: #18202a;
+      --panel-2: #222d3b;
       --accent: #f59e0b;
       --accent-2: #38bdf8;
       --ok: #22c55e;
+      --warn: #eab308;
       --err: #ef4444;
       --text: #e5e7eb;
       --muted: #94a3b8;
@@ -22,574 +23,456 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
     }
     header {
       background: var(--panel);
-      border-bottom: 1px solid #2c3747;
-      padding: 12px 16px;
+      border-bottom: 1px solid #2b3848;
+      padding: 10px 14px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
     }
-    .brand {
-      display: flex;
-      flex-direction: column;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 16px;
-      letter-spacing: 0.3px;
-      color: var(--accent);
-    }
-    .brand span {
-      font-size: 11px;
-      color: var(--muted);
-    }
-    .stats {
-      display: flex;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-    }
+    header h1 { margin: 0; font-size: 15px; color: var(--accent); }
+    header span { font-size: 11px; color: var(--muted); }
+    .pills { display: flex; gap: 6px; font-size: 12px; font-weight: 700; }
     .pill {
       background: var(--panel-2);
       border: 1px solid #334155;
-      padding: 5px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
     }
     main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      max-width: 640px;
+      max-width: 720px;
       width: 100%;
       margin: 0 auto;
-      padding: 12px;
-      gap: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .task-card {
+    .fault-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+    .fault-btn {
       background: var(--panel);
-      border: 1px solid #2c3747;
-      border-radius: 14px;
-      padding: 12px 14px;
+      border: 1px solid #334155;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
     }
-    .task-top {
+    .fault-btn.active { border-color: var(--accent); background: #2c2414; color: var(--accent); }
+    .fault-btn.solved { border-color: var(--ok); }
+    .card {
+      background: var(--panel);
+      border: 1px solid #2b3848;
+      border-radius: 14px;
+      padding: 12px;
+    }
+    .card-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 6px;
+      gap: 8px;
+      margin-bottom: 4px;
     }
-    .badge {
+    .code-badge {
+      background: var(--err);
+      color: #fff;
       font-size: 11px;
-      font-weight: 700;
-      color: #0f172a;
-      background: var(--accent);
+      font-weight: 800;
       padding: 3px 8px;
       border-radius: 6px;
     }
-    .task-title {
-      font-size: 15px;
-      font-weight: 700;
-      margin: 0 0 4px 0;
-    }
-    .task-desc {
-      font-size: 13px;
-      color: var(--muted);
-      margin: 0;
-      line-height: 1.4;
-    }
-    .progress-wrap {
-      height: 6px;
-      background: #0f172a;
-      border-radius: 999px;
-      margin-top: 10px;
-      overflow: hidden;
-    }
-    .progress-bar {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--ok));
-      transition: width 0.3s ease;
-    }
+    .code-badge.ok { background: var(--ok); color: #052e16; }
+    .title { margin: 0; font-size: 15px; font-weight: 700; }
+    .desc { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
 
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 600px) {
+      .stage-grid { grid-template-columns: 1fr; }
+    }
     .stage {
-      background: radial-gradient(circle at 50% 35%, #232d3b 0%, #141922 75%);
-      border: 1px solid #2c3747;
-      border-radius: 16px;
-      padding: 8px;
-      position: relative;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      box-shadow: inset 0 2px 12px rgba(0,0,0,0.5);
+      background: radial-gradient(circle at 50% 30%, #243142, #121720 78%);
+      border: 1px solid #2b3848;
+      border-radius: 14px;
+      padding: 6px;
     }
-    svg#machine {
-      width: 100%;
-      max-width: 520px;
-      height: auto;
-      display: block;
-      touch-action: manipulation;
-    }
-    .hotspot {
-      cursor: pointer;
-      transition: transform 0.15s ease, opacity 0.25s ease;
-    }
-    .hotspot:active {
-      transform: scale(0.96);
-    }
-    .pulse {
-      animation: pulseRing 1.4s infinite;
-      transform-origin: center;
-    }
-    @keyframes pulseRing {
-      0% { opacity: 0.9; stroke-width: 3; }
-      50% { opacity: 0.35; stroke-width: 6; }
-      100% { opacity: 0.9; stroke-width: 3; }
-    }
-    @keyframes spinWheel {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .wheel-spin {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: spinWheel 0.9s linear infinite;
-    }
-    @keyframes stitchBounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(18px); }
-    }
-    .needle-run {
-      animation: stitchBounce 0.22s ease-in-out infinite;
-    }
-    .cover-open {
-      transform: translate(-18px, -18px) rotate(-14deg);
-      opacity: 0.28;
-      pointer-events: none;
-    }
-    .oil-drop {
-      animation: dropFall 0.7s ease-in forwards;
-    }
-    @keyframes dropFall {
-      0% { opacity: 1; transform: translateY(-14px); }
-      100% { opacity: 0; transform: translateY(18px); }
-    }
+    svg { width: 100%; height: auto; display: block; }
 
+    .stitch-box {
+      background: #111822;
+      border: 1px solid #2b3848;
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stitch-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .stitch-status { font-size: 13px; font-weight: 700; color: var(--accent-2); }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 540px) {
+      .controls { grid-template-columns: 1fr; }
+    }
+    .ctrl {
+      background: var(--panel-2);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 10px;
+    }
+    .ctrl-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .ctrl input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .mini-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-btn {
+      flex: 1;
+      background: #18202a;
+      border: 1px solid #475569;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn.done { border-color: var(--ok); color: var(--ok); }
+
+    .actions { display: flex; gap: 8px; }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 11px;
+      padding: 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-test { background: var(--accent); color: #0f172a; }
+    .btn-sec { background: var(--panel-2); color: var(--text); border: 1px solid #334155; }
     .toast {
       text-align: center;
-      min-height: 22px;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12.5px;
+      font-weight: 700;
+      min-height: 20px;
       color: var(--accent-2);
     }
     .toast.ok { color: var(--ok); }
     .toast.err { color: var(--err); }
-
-    .toolbox {
-      background: var(--panel);
-      border: 1px solid #2c3747;
-      border-radius: 14px;
-      padding: 10px;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .tool-btn {
-      background: var(--panel-2);
-      border: 2px solid #334155;
-      color: var(--text);
-      border-radius: 12px;
-      padding: 10px 6px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tool-btn .ico { font-size: 20px; }
-    .tool-btn.active {
-      border-color: var(--accent);
-      background: #2f2a1c;
-      color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
-    }
-
-    .actions {
-      display: flex;
-      gap: 8px;
-      justify-content: space-between;
-    }
-    .btn {
-      flex: 1;
-      border: none;
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid #334155;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #0f172a;
-      border-color: var(--accent);
-    }
-    .hidden { display: none !important; }
   </style>
 </head>
 <body>
   <header>
-    <div class="brand">
-      <h1>Ev Tamir Atölyesi</h1>
-      <span>Kademe 1: Dikiş Makinesi (Mekanik)</span>
+    <div>
+      <h1>Ev Tamir Atölyesi v1.2</h1>
+      <span>Zamanlama, Eksantrik & Arıza Kodu Simülatörü</span>
     </div>
-    <div class="stats">
-      <div class="pill">⭐ <span id="scoreVal">0</span></div>
-      <div class="pill" id="soundToggle" style="cursor:pointer;">🔊</div>
+    <div class="pills">
+      <div class="pill">✅ <span id="solvedCount">0</span>/5</div>
+      <div class="pill" id="soundBtn" style="cursor:pointer;">🔊</div>
     </div>
   </header>
 
   <main>
-    <section class="task-card">
-      <div class="task-top">
-        <span class="badge" id="stepBadge">Adım 1 / 6</span>
-        <span style="font-size:12px;color:var(--muted);" id="selectedToolText">Alet: Seçilmedi</span>
+    <div class="fault-bar" id="faultBar"></div>
+
+    <section class="card">
+      <div class="card-top">
+        <span class="code-badge" id="codeBadge">E01</span>
+        <span style="font-size:11px;color:var(--muted);" id="targetHint">Hedef: İğne Mili + Çağanoz</span>
       </div>
-      <h2 class="task-title" id="taskTitle">Yan Kapağı Sök</h2>
-      <p class="task-desc" id="taskDesc">Tornavidayı seç ve dikiş makinesinin sol altındaki parlak vidaya dokun.</p>
-      <div class="progress-wrap">
-        <div class="progress-bar" id="progressBar"></div>
-      </div>
+      <h2 class="title" id="faultTitle">İplik Atlama</h2>
+      <p class="desc" id="faultDesc">Dikiş sırasında ilmek yakalanmıyor. İğne mili yüksekliğini ve çağanoz zamanlamasını ayarla, sonra Dikiş Testi yap.</p>
     </section>
 
-    <section class="stage">
-      <svg id="machine" viewBox="0 0 460 280" xmlns="http://www.w3.org/2000/svg">
-        <!-- Tezgah / Masa -->
-        <rect x="20" y="232" width="420" height="22" rx="6" fill="#3b2f2f" stroke="#5c4747" stroke-width="2" />
-        <rect x="35" y="254" width="390" height="10" rx="3" fill="#241c1c" />
-
-        <!-- Makine Alt Gövde -->
-        <rect x="58" y="186" width="330" height="46" rx="10" fill="#2d3b4e" stroke="#475c78" stroke-width="2.5" />
-        <!-- Dikiş Plakası -->
-        <rect x="76" y="182" width="120" height="7" rx="3" fill="#94a3b8" />
-
-        <!-- Makine Üst Kol ve Gövde -->
-        <path d="M 330 186 L 330 68 Q 330 48 308 48 L 116 48 Q 88 48 88 76 L 88 122 L 154 122 L 154 96 Q 154 88 164 88 L 282 88 L 282 186 Z"
-              fill="#33445a" stroke="#526a8a" stroke-width="2.5" />
-        <!-- Dekoratif Şerit -->
-        <line x1="115" y1="68" x2="310" y2="68" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" opacity="0.85" />
-
-        <!-- İğne Mili ve İğne -->
-        <g id="needleGroup">
-          <rect x="112" y="122" width="10" height="36" rx="3" fill="#cbd5e1" />
-          <line x1="117" y1="158" x2="117" y2="184" stroke="#e2e8f0" stroke-width="2.5" />
-          <path d="M 103 178 L 132 178" stroke="#94a3b8" stroke-width="4" stroke-linecap="round" />
-        </g>
-
-        <!-- Makara / İplik -->
-        <rect x="242" y="20" width="18" height="28" rx="3" fill="#e11d48" stroke="#fda4af" stroke-width="1.5" />
-        <line x1="251" y1="12" x2="251" y2="20" stroke="#94a3b8" stroke-width="3" />
-        <path d="M 242 26 Q 185 18 120 48 L 117 174" fill="none" stroke="#fda4af" stroke-width="1.5" stroke-dasharray="4 2" />
-
-        <!-- Volan (Kasnak) -->
-        <g id="wheelHotspot" class="hotspot">
-          <circle cx="378" cy="108" r="34" fill="#1e293b" stroke="#94a3b8" stroke-width="6" />
-          <circle cx="378" cy="108" r="24" fill="none" stroke="#475569" stroke-width="2" />
-          <line x1="378" y1="76" x2="378" y2="140" stroke="#64748b" stroke-width="4" />
-          <line x1="346" y1="108" x2="410" y2="108" stroke="#64748b" stroke-width="4" />
-          <circle cx="378" cy="108" r="7" fill="#f59e0b" />
-          <circle id="wheelRing" cx="378" cy="108" r="40" fill="none" stroke="#22c55e" class="pulse hidden" />
-        </g>
-
-        <!-- İç Mekik Yuvası (Kapağın arkasında) -->
-        <g id="bobbinBay">
-          <rect x="82" y="194" width="84" height="30" rx="6" fill="#0f172a" stroke="#334155" stroke-width="2" />
-          <circle cx="124" cy="209" r="11" fill="#475569" stroke="#94a3b8" stroke-width="2" />
-          <circle cx="124" cy="209" r="4" fill="#1e293b" />
-
-          <!-- Toz / Pas Katmanı -->
-          <g id="dirtLayer" class="hotspot">
-            <circle cx="105" cy="208" r="8" fill="#78716c" opacity="0.85" />
-            <circle cx="142" cy="211" r="7" fill="#57534e" opacity="0.85" />
-            <circle cx="124" cy="216" r="6" fill="#a8a29e" opacity="0.7" />
+    <div class="stage-grid">
+      <section class="stage">
+        <svg id="scene" viewBox="0 0 360 210">
+          <!-- Üst gövde kesiti -->
+          <rect x="14" y="14" width="235" height="62" rx="10" fill="#233041" stroke="#475569" stroke-width="2" />
+          <!-- Eksantrik dişli -->
+          <g id="camGear" transform="translate(195,46)">
+            <circle r="22" fill="#334155" stroke="#94a3b8" stroke-width="2" />
+            <circle cx="8" cy="-6" r="6" fill="#f59e0b" />
+            <line x1="-22" y1="0" x2="22" y2="0" stroke="#64748b" stroke-width="2" />
           </g>
-
-          <!-- Sıkışmış İplik Yumağı -->
-          <g id="jamThread" class="hotspot">
-            <path d="M 102 204 Q 124 192 146 206 Q 130 222 110 212 Q 128 202 140 216"
-                  fill="none" stroke="#f43f5e" stroke-width="3.5" stroke-linecap="round" />
-            <circle cx="124" cy="209" r="21" fill="none" stroke="#f43f5e" id="jamRing" class="pulse hidden" />
+          <!-- İğne mili + İğne (gözlü) -->
+          <g id="needleAssembly" transform="translate(88,24)">
+            <rect x="-5" y="0" width="10" height="86" rx="2" fill="#cbd5e1" />
+            <polygon points="-3,86 3,86 0,118" fill="#e2e8f0" />
+            <ellipse cx="0" cy="108" rx="1.6" ry="5" fill="#0f172a" />
           </g>
-
-          <!-- Yağ Hedefi -->
-          <g id="oilSpot" class="hotspot">
-            <circle cx="124" cy="209" r="16" fill="transparent" />
-            <circle id="oilRing" cx="124" cy="209" r="21" fill="none" stroke="#f59e0b" class="pulse hidden" />
+          <!-- Alt çağanoz / mekik kesiti -->
+          <rect x="14" y="128" width="235" height="66" rx="10" fill="#161f2b" stroke="#334155" stroke-width="2" />
+          <g id="hookAssembly" transform="translate(88,154)">
+            <circle r="24" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+            <path id="hookTip" d="M 18 -14 Q 30 0 14 18" fill="none" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+            <circle r="6" fill="#0f172a" />
           </g>
+          <!-- Tiftik / toz göstergesi -->
+          <circle id="lintDot" cx="132" cy="162" r="8" fill="#a8a29e" opacity="0.85" />
 
-          <!-- Yağ Damlası Animasyonu -->
-          <g id="oilDropFx" class="hidden">
-            <path d="M124 194 C118 203 118 208 124 208 C130 208 130 203 124 194 Z" fill="#facc15" />
-          </g>
-        </g>
+          <!-- Sağ yakın çekim: İğne Gözü & Çağanoz Faz Penceresi -->
+          <rect x="262" y="14" width="84" height="180" rx="10" fill="#0c1218" stroke="#38bdf8" stroke-width="1.5" />
+          <text x="304" y="30" fill="#94a3b8" font-size="9" text-anchor="middle">FAZ PENCERESİ</text>
+          <rect x="274" y="96" width="60" height="24" rx="4" fill="rgba(34,197,94,0.16)" stroke="#22c55e" stroke-dasharray="3 2" />
+          <line x1="304" y1="42" x2="304" y2="165" stroke="#e2e8f0" stroke-width="3" />
+          <ellipse id="zoomEye" cx="304" cy="108" rx="2.5" ry="7" fill="#0c1218" />
+          <path id="zoomHook" d="M 326 102 Q 316 112 328 124" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+          <text x="304" y="184" fill="#cbd5e1" font-size="9" text-anchor="middle" id="phaseText">0°</text>
+        </svg>
+      </section>
 
-        <!-- Yan Kapak + Vida -->
-        <g id="sideCoverGroup" class="hotspot">
-          <rect id="sideCover" x="76" y="191" width="96" height="36" rx="6" fill="#3e516b" stroke="#64748b" stroke-width="2" />
-          <line x1="88" y1="201" x2="152" y2="201" stroke="#526a8a" stroke-width="2" />
-          <line x1="88" y1="217" x2="152" y2="217" stroke="#526a8a" stroke-width="2" />
-          <!-- Vida -->
-          <g id="coverScrew">
-            <circle cx="158" cy="209" r="7" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
-            <line x1="154" y1="205" x2="162" y2="213" stroke="#334155" stroke-width="2" />
-            <circle id="screwRing" cx="158" cy="209" r="13" fill="none" stroke="#f59e0b" class="pulse" />
-          </g>
-        </g>
-      </svg>
-    </section>
+      <section class="stitch-box">
+        <div>
+          <div class="stitch-label">TEST DİKİŞİ ÇIKTISI</div>
+          <div class="stitch-status" id="stitchStatus">Henüz test edilmedi</div>
+        </div>
+        <svg id="stitchPreview" viewBox="0 0 220 74">
+          <rect x="4" y="4" width="212" height="66" rx="8" fill="#1e293b" stroke="#334155" />
+          <line x1="12" y1="37" x2="208" y2="37" stroke="#475569" stroke-dasharray="4 4" />
+          <path id="stitchPath" d="M 16 37 L 46 37 L 76 37 L 106 37 L 136 37 L 166 37 L 196 37"
+                fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" />
+        </svg>
+      </section>
+    </div>
 
-    <div class="toast" id="toast">Başlamak için aşağıdan Tornavida seç.</div>
+    <div class="toast" id="toast">Bir arıza seç ve ayar sürgüleriyle müdahale et.</div>
 
-    <section class="toolbox">
-      <button class="tool-btn" data-tool="screwdriver">
-        <span class="ico">🪛</span>
-        <span>Tornavida</span>
-      </button>
-      <button class="tool-btn" data-tool="tweezers">
-        <span class="ico">🗜️</span>
-        <span>Cımbız</span>
-      </button>
-      <button class="tool-btn" data-tool="brush">
-        <span class="ico">🧹</span>
-        <span>Fırça</span>
-      </button>
-      <button class="tool-btn" data-tool="oil">
-        <span class="ico">🛢️</span>
-        <span>Yağdanlık</span>
-      </button>
+    <section class="controls">
+      <div class="ctrl">
+        <div class="ctrl-head"><span>İğne Mili Yüksekliği</span><span id="needleVal">0</span></div>
+        <input id="needleSlider" type="range" min="-10" max="10" value="0" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Çağanoz Fazı (İleri/Geri)</span><span id="hookVal">0°</span></div>
+        <input id="hookSlider" type="range" min="-30" max="30" value="0" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Eksantrik Dişli Kaydırma</span><span id="camVal">0</span></div>
+        <input id="camSlider" type="range" min="-15" max="15" value="0" />
+      </div>
+      <div class="ctrl">
+        <div class="ctrl-head"><span>Üst Tansiyon Ayarı</span><span id="tensVal">5</span></div>
+        <input id="tensSlider" type="range" min="1" max="9" value="5" />
+        <div class="mini-row">
+          <button class="mini-btn" id="cleanBtn">🧹 Tiftik Temizle</button>
+          <button class="mini-btn" id="oilBtn">🛢️ Yağla</button>
+          <button class="mini-btn" id="needleSwapBtn">🪡 İğne Yenile</button>
+        </div>
+      </div>
     </section>
 
     <div class="actions">
-      <button class="btn" id="resetBtn">🔄 Baştan Başla</button>
-      <button class="btn btn-primary hidden" id="testDoneBtn">✅ Tamamlandı</button>
+      <button class="btn btn-test" id="testBtn">⚙️ Dikiş Testi Yap</button>
+      <button class="btn btn-sec" id="resetFaultBtn">Sıfırla</button>
     </div>
   </main>
 
   <script>
-    // Ses Motoru (Web Audio API - harici dosya gerekmez)
-    let audioCtx = null;
-    let soundOn = true;
-    function ensureAudio() {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-    }
-    function tone(freq, dur = 0.09, type = "sine", vol = 0.12) {
-      if (!soundOn) return;
-      ensureAudio();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
-    }
-    function playSfx(kind) {
-      if (kind === "screw") { tone(520, 0.06, "square", 0.08); setTimeout(() => tone(420, 0.06, "square", 0.08), 70); }
-      if (kind === "pull") { tone(300, 0.08, "triangle", 0.12); setTimeout(() => tone(620, 0.12, "triangle", 0.1), 80); }
-      if (kind === "brush") { tone(240, 0.05, "sawtooth", 0.05); setTimeout(() => tone(290, 0.05, "sawtooth", 0.05), 60); }
-      if (kind === "oil") { tone(440, 0.12, "sine", 0.1); setTimeout(() => tone(660, 0.16, "sine", 0.08), 110); }
-      if (kind === "err") { tone(180, 0.14, "sawtooth", 0.12); setTimeout(() => tone(140, 0.18, "sawtooth", 0.12), 120); }
-      if (kind === "win") {
-        [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.16, "triangle", 0.12), i * 110));
+    const FAULTS = [
+      {
+        code: "E01", name: "İplik Atlama", hint: "İğne Mili: +3 / Çağanoz: +8°",
+        desc: "Çağanoz burnu iğne gözüne geç kalıyor. İğne milini ve çağanoz fazını hizalayıp test et.",
+        goal: { needle: 3, hook: 8, cam: 0, tension: 5, clean: false, oil: false, needleOk: true },
+        stitchErr: "M 16 37 L 46 37 L 76 18 L 106 37 L 136 56 L 166 37 L 196 37",
+        color: "#f59e0b", status: "İlmek atlıyor"
+      },
+      {
+        code: "E02", name: "Üst İp Koparma", hint: "İğne Yenile + Tansiyon: 5",
+        desc: "İğne ucu çapaklı ve üst tansiyon aşırı sıkı. İğneyi yenile ve tansiyonu 5 civarına çek.",
+        goal: { needle: 0, hook: 0, cam: 0, tension: 5, clean: false, oil: false, needleOk: true },
+        stitchErr: "M 16 37 L 72 37 M 118 37 L 162 37",
+        color: "#ef4444", status: "Üst ip koptu"
+      },
+      {
+        code: "E03", name: "Dikişi Alta Çekme", hint: "Üst Tansiyon: 5–6",
+        desc: "Üst gerginlik çok gevşek, ilmekler kumaşın altına kaçıyor. Tansiyonu yükselt.",
+        goal: { needle: 0, hook: 0, cam: 0, tension: 5, clean: false, oil: false, needleOk: true },
+        stitchErr: "M 16 54 Q 46 20 76 54 Q 106 20 136 54 Q 166 20 196 54",
+        color: "#38bdf8", status: "Alta yığılıyor"
+      },
+      {
+        code: "E04", name: "Dikişi Üste Çekme", hint: "Tiftik Temizle + Tansiyon: 4–5",
+        desc: "Mekik/alt bölgede tiftik birikmiş ve üst tansiyon dengesiz. Temizlik yapıp test et.",
+        goal: { needle: 0, hook: 0, cam: 0, tension: 5, clean: true, oil: false, needleOk: true },
+        stitchErr: "M 16 20 Q 46 54 76 20 Q 106 54 136 20 Q 166 54 196 20",
+        color: "#a855f7", status: "Üste çekiyor"
+      },
+      {
+        code: "E05", name: "Eksantrik / Ritim", hint: "Eksantrik: +6 + Yağla",
+        desc: "Eksantrik dişli kaymış ve mil kuru çalışıyor. Eksantriği hizalayıp yağla.",
+        goal: { needle: 0, hook: 0, cam: 6, tension: 5, clean: false, oil: true, needleOk: true },
+        stitchErr: "M 16 37 L 40 26 L 68 48 L 96 24 L 128 49 L 160 29 L 196 37",
+        color: "#eab308", status: "Ritim bozuk"
       }
-    }
-
-    const STEPS = [
-      { title: "Yan Kapağı Sök", desc: "Tornavidayı seç ve makinenin sol altındaki parlak vidaya dokun.", tool: "screwdriver", target: "sideCoverGroup" },
-      { title: "Sıkışan İpliği Çıkar", desc: "Mekik yuvasında kırmızı iplik yumağı var. Cımbızı seçip ipliğe dokun.", tool: "tweezers", target: "jamThread" },
-      { title: "Mekik Yuvasını Temizle", desc: "İçerideki toz ve kalıntıları temizlemek için Fırçayı seçip yuvaya dokun.", tool: "brush", target: "dirtLayer" },
-      { title: "Mekik Yatağını Yağla", desc: "Sürtünmeyi azaltmak için Yağdanlığı seçip mekik merkezine dokun.", tool: "oil", target: "oilSpot" },
-      { title: "Yan Kapağı Geri Tak", desc: "Tornavidayı seçip yan kapağın vidasına dokunarak muhafazayı kapat.", tool: "screwdriver", target: "sideCoverGroup" },
-      { title: "Çalıştırma Testi", desc: "Sağdaki volana (kasnağa) dokunarak dikiş makinesini çalıştır!", tool: null, target: "wheelHotspot" }
     ];
 
-    const TOOL_NAMES = {
-      screwdriver: "Tornavida",
-      tweezers: "Cımbız",
-      brush: "Fırça",
-      oil: "Yağdanlık"
-    };
+    let activeIdx = 0;
+    let solved = JSON.parse(localStorage.getItem("eta_v12_solved") || "{}");
+    let state = { needle: 0, hook: 0, cam: 0, tension: 5, clean: false, oil: false, needleOk: false };
+    let audioCtx = null, soundOn = true;
 
-    let currentStep = 0;
-    let selectedTool = null;
-    let score = Number(localStorage.getItem("eta_score") || 0);
-    let running = false;
+    function beep(freq, dur = 0.08, type = "sine") {
+      if (!soundOn) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }
 
     const $ = id => document.getElementById(id);
-    const scoreVal = $("scoreVal");
-    const stepBadge = $("stepBadge");
-    const taskTitle = $("taskTitle");
-    const taskDesc = $("taskDesc");
-    const progressBar = $("progressBar");
-    const toast = $("toast");
-    const selectedToolText = $("selectedToolText");
 
-    scoreVal.textContent = score;
-
-    function setToast(msg, type = "") {
-      toast.textContent = msg;
-      toast.className = "toast " + type;
+    function renderFaultBar() {
+      const bar = $("faultBar");
+      bar.innerHTML = "";
+      FAULTS.forEach((f, i) => {
+        const b = document.createElement("button");
+        b.className = "fault-btn" + (i === activeIdx ? " active" : "") + (solved[f.code] ? " solved" : "");
+        b.innerHTML = `<span>${f.code}</span><span>${solved[f.code] ? "✓ " : ""}${f.name.split(" ")[0]}</span>`;
+        b.onclick = () => loadFault(i);
+        bar.appendChild(b);
+      });
+      $("solvedCount").textContent = Object.keys(solved).length;
     }
 
-    function updateUI() {
-      const pct = Math.round((currentStep / STEPS.length) * 100);
-      progressBar.style.width = pct + "%";
-
-      $("screwRing").classList.add("hidden");
-      $("jamRing").classList.add("hidden");
-      $("oilRing").classList.add("hidden");
-      $("wheelRing").classList.add("hidden");
-
-      if (currentStep >= STEPS.length) {
-        stepBadge.textContent = "Tamamlandı!";
-        taskTitle.textContent = "Dikiş Makinesi Hazır 🎉";
-        taskDesc.textContent = "Mekik temizlendi, yağlandı ve test edildi. Skorun kaydedildi.";
-        $("testDoneBtn").classList.remove("hidden");
-        return;
-      }
-
-      const s = STEPS[currentStep];
-      stepBadge.textContent = `Adım ${currentStep + 1} / ${STEPS.length}`;
-      taskTitle.textContent = s.title;
-      taskDesc.textContent = s.desc;
-
-      if (currentStep === 0 || currentStep === 4) $("screwRing").classList.remove("hidden");
-      if (currentStep === 1) $("jamRing").classList.remove("hidden");
-      if (currentStep === 3) $("oilRing").classList.remove("hidden");
-      if (currentStep === 5) $("wheelRing").classList.remove("hidden");
+    function loadFault(i) {
+      activeIdx = i;
+      const f = FAULTS[i];
+      state = {
+        needle: i === 0 ? -4 : 0,
+        hook: i === 0 ? -12 : 0,
+        cam: i === 4 ? -8 : 0,
+        tension: i === 2 ? 2 : (i === 1 ? 9 : 5),
+        clean: i !== 3,
+        oil: i !== 4,
+        needleOk: i !== 1
+      };
+      $("needleSlider").value = state.needle;
+      $("hookSlider").value = state.hook;
+      $("camSlider").value = state.cam;
+      $("tensSlider").value = state.tension;
+      $("codeBadge").textContent = f.code;
+      $("codeBadge").className = "code-badge" + (solved[f.code] ? " ok" : "");
+      $("faultTitle").textContent = f.name;
+      $("faultDesc").textContent = f.desc;
+      $("targetHint").textContent = "İpucu: " + f.hint;
+      $("stitchStatus").textContent = f.status;
+      $("stitchPath").setAttribute("d", f.stitchErr);
+      $("stitchPath").setAttribute("stroke", f.color);
+      $("toast").textContent = `${f.code} arızası yüklendi. Ayarları yap ve test et.`;
+      $("toast").className = "toast";
+      syncScene();
+      renderFaultBar();
     }
 
-    document.querySelectorAll(".tool-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        ensureAudio();
-        document.querySelectorAll(".tool-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedTool = btn.dataset.tool;
-        selectedToolText.textContent = `Alet: ${TOOL_NAMES[selectedTool]}`;
-        tone(380, 0.05, "sine", 0.07);
+    function syncScene() {
+      $("needleVal").textContent = state.needle;
+      $("hookVal").textContent = state.hook + "°";
+      $("camVal").textContent = state.cam;
+      $("tensVal").textContent = state.tension;
+      $("phaseText").textContent = `${state.hook}° / N:${state.needle}`;
+
+      $("needleAssembly").setAttribute("transform", `translate(88,${24 + state.needle * 1.4})`);
+      $("hookAssembly").setAttribute("transform", `translate(88,${154 + state.hook * 0.2})`);
+      $("camGear").setAttribute("transform", `translate(195,46) rotate(${state.cam * 6})`);
+      $("zoomEye").setAttribute("cy", 108 + state.needle * 1.2);
+      $("zoomHook").setAttribute("transform", `translate(0,${state.hook * 0.35})`);
+
+      $("lintDot").style.opacity = state.clean ? "0.1" : "0.9";
+      $("cleanBtn").classList.toggle("done", state.clean);
+      $("oilBtn").classList.toggle("done", state.oil);
+      $("needleSwapBtn").classList.toggle("done", state.needleOk);
+    }
+
+    ["needleSlider", "hookSlider", "camSlider", "tensSlider"].forEach(id => {
+      $(id).addEventListener("input", () => {
+        state.needle = Number($("needleSlider").value);
+        state.hook = Number($("hookSlider").value);
+        state.cam = Number($("camSlider").value);
+        state.tension = Number($("tensSlider").value);
+        beep(360 + state.needle * 12, 0.03);
+        syncScene();
       });
     });
 
-    $("soundToggle").addEventListener("click", () => {
-      soundOn = !soundOn;
-      $("soundToggle").textContent = soundOn ? "🔊" : "🔇";
-    });
+    $("cleanBtn").onclick = () => { state.clean = true; beep(520, 0.09); syncScene(); };
+    $("oilBtn").onclick = () => { state.oil = true; beep(640, 0.12); syncScene(); };
+    $("needleSwapBtn").onclick = () => { state.needleOk = true; beep(740, 0.08); syncScene(); };
+    $("resetFaultBtn").onclick = () => loadFault(activeIdx);
+    $("soundBtn").onclick = () => { soundOn = !soundOn; $("soundBtn").textContent = soundOn ? "🔊" : "🔇"; };
 
-    function addScore(pts) {
-      score += pts;
-      scoreVal.textContent = score;
-      localStorage.setItem("eta_score", String(score));
-    }
+    $("testBtn").onclick = () => {
+      const f = FAULTS[activeIdx];
+      const g = f.goal;
+      const ok =
+        Math.abs(state.needle - g.needle) <= 2 &&
+        Math.abs(state.hook - g.hook) <= 4 &&
+        Math.abs(state.cam - g.cam) <= 3 &&
+        Math.abs(state.tension - g.tension) <= 1 &&
+        (!g.clean || state.clean) &&
+        (!g.oil || state.oil) &&
+        (!g.needleOk || state.needleOk);
 
-    function handleStepAction(targetId) {
-      if (currentStep >= STEPS.length) return;
-      const step = STEPS[currentStep];
-
-      if (targetId !== step.target) {
-        playSfx("err");
-        setToast("Önce parlayan/vurgulu parçaya odaklan!", "err");
-        return;
+      if (ok) {
+        solved[f.code] = true;
+        localStorage.setItem("eta_v12_solved", JSON.stringify(solved));
+        $("stitchPath").setAttribute("d", "M 16 37 L 46 37 L 76 37 L 106 37 L 136 37 L 166 37 L 196 37");
+        $("stitchPath").setAttribute("stroke", "#22c55e");
+        $("stitchStatus").textContent = "Düz ve dengeli dikiş ✓";
+        $("codeBadge").className = "code-badge ok";
+        $("toast").textContent = `${f.code} başarıyla onarıldı!`;
+        $("toast").className = "toast ok";
+        [523, 659, 784].forEach((fr, idx) => setTimeout(() => beep(fr, 0.14, "triangle"), idx * 90));
+        renderFaultBar();
+      } else {
+        $("stitchPath").setAttribute("d", f.stitchErr);
+        $("stitchPath").setAttribute("stroke", f.color);
+        $("stitchStatus").textContent = f.status + " (ayar tutmadı)";
+        $("toast").textContent = `Ayar henüz tam değil. İpucu: ${f.hint}`;
+        $("toast").className = "toast err";
+        beep(170, 0.16, "sawtooth");
       }
-      if (step.tool && selectedTool !== step.tool) {
-        playSfx("err");
-        setToast(`Bu adım için "${TOOL_NAMES[step.tool]}" seçmelisin!`, "err");
-        return;
-      }
+    };
 
-      if (currentStep === 0) {
-        playSfx("screw");
-        $("sideCoverGroup").classList.add("cover-open");
-        addScore(20);
-        setToast("Kapak söküldü! İç mekanizma göründü.", "ok");
-      } else if (currentStep === 1) {
-        playSfx("pull");
-        $("jamThread").classList.add("hidden");
-        addScore(25);
-        setToast("Sıkışan iplik yumağı çıkarıldı!", "ok");
-      } else if (currentStep === 2) {
-        playSfx("brush");
-        $("dirtLayer").classList.add("hidden");
-        addScore(20);
-        setToast("Mekik yuvası pırıl pırıl temizlendi!", "ok");
-      } else if (currentStep === 3) {
-        playSfx("oil");
-        const drop = $("oilDropFx");
-        drop.classList.remove("hidden");
-        drop.classList.remove("oil-drop");
-        void drop.offsetWidth;
-        drop.classList.add("oil-drop");
-        addScore(25);
-        setToast("Mekik yatağı yağlandı!", "ok");
-      } else if (currentStep === 4) {
-        playSfx("screw");
-        $("sideCoverGroup").classList.remove("cover-open");
-        addScore(20);
-        setToast("Yan kapak kapatıldı! Şimdi test zamanı.", "ok");
-      } else if (currentStep === 5) {
-        playSfx("win");
-        $("wheelHotspot").classList.add("wheel-spin");
-        $("needleGroup").classList.add("needle-run");
-        running = true;
-        addScore(40);
-        setToast("Harika! Makine sessiz ve düzgün çalışıyor.", "ok");
-      }
-
-      currentStep++;
-      updateUI();
-    }
-
-    $("sideCoverGroup").addEventListener("click", () => handleStepAction("sideCoverGroup"));
-    $("jamThread").addEventListener("click", () => handleStepAction("jamThread"));
-    $("dirtLayer").addEventListener("click", () => handleStepAction("dirtLayer"));
-    $("oilSpot").addEventListener("click", () => handleStepAction("oilSpot"));
-    $("wheelHotspot").addEventListener("click", () => handleStepAction("wheelHotspot"));
-
-    $("resetBtn").addEventListener("click", () => {
-      currentStep = 0;
-      running = false;
-      $("sideCoverGroup").classList.remove("cover-open");
-      $("jamThread").classList.remove("hidden");
-      $("dirtLayer").classList.remove("hidden");
-      $("oilDropFx").classList.add("hidden");
-      $("wheelHotspot").classList.remove("wheel-spin");
-      $("needleGroup").classList.remove("needle-run");
-      $("testDoneBtn").classList.add("hidden");
-      setToast("Tezgâh sıfırlandı. Tornavida ile başla.");
-      updateUI();
-    });
-
-    $("testDoneBtn").addEventListener("click", () => {
-      playSfx("win");
-      setToast("Kademe 1 tamam! 2. Kademe: Elektrikli Aletler yakında.", "ok");
-    });
-
-    updateUI();
+    renderFaultBar();
+    loadFault(0);
   </script>
 </body>
 </html>

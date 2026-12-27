@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ev Tamir Atölyesi — Prototip</title>
+  <style>
+    :root {
+      --bg: #12151c;
+      --panel: #1b202b;
+      --panel-2: #242b3a;
+      --text: #f3f6fb;
+      --muted: #9aa6bd;
+      --accent: #f59e0b;
+      --ok: #10b981;
+      --err: #ef4444;
+      --line: #323b4e;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .pill {
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .menu-grid { display: grid; gap: 10px; }
+    .zone-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .zone-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .zone-title { font-weight: 700; font-size: 15px; }
+    .zone-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .tag {
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+    .tag.done {
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .hidden { display: none; }
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .ghost-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .progress {
+      height: 8px;
+      background: var(--panel-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+    .progress > div {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+    .stage {
+      position: relative;
+      background: linear-gradient(180deg, #273044 0%, #171c26 100%);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .machine-box {
+      background: #e5e7eb;
+      color: #111827;
+      border-radius: 18px;
+      padding: 18px;
+      position: relative;
+      border: 3px solid #9ca3af;
+    }
+    .machine-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .part-btn {
+      background: #fff;
+      color: #111827;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+    .part-btn:active { transform: scale(0.97); }
+    .part-btn.target {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.28);
+    }
+    .part-btn.done {
+      background: #d1fae5;
+      border-color: var(--ok);
+      color: #065f46;
+    }
+    .tools-label { font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+    .tool-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tool-btn.active {
+      border-color: var(--accent);
+      background: rgba(245, 158, 11, 0.18);
+    }
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      font-size: 13px;
+      line-height: 1.4;
+      border-left: 4px solid var(--accent);
+    }
+    .status.ok { border-left-color: var(--ok); }
+    .status.err { border-left-color: var(--err); }
+    .primary-btn {
+      width: 100%;
+      margin-top: 12px;
+      background: var(--accent);
+      color: #111827;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Ev Tamir Atölyesi</h1>
+        <p id="subTitle">Prototip v0.1 • Kademeli Atölye</p>
+      </div>
+      <div class="pill">⭐ <span id="scoreVal">0</span></div>
+    </header>
+
+    <section id="menuView" class="card">
+      <div class="menu-grid">
+        <button class="zone-btn" id="openSewingBtn">
+          <div>
+            <div class="zone-title">1. Dikiş Makinesi (Kademe 1)</div>
+            <div class="zone-sub">Mekik sıkışması, vida sökme, yağlama ve test dikişi</div>
+          </div>
+          <span class="tag" id="sewingBadge">Açık</span>
+        </button>
+
+        <button class="zone-btn" disabled>
+          <div>
+            <div class="zone-title">2. Elektrikli Ev Aletleri</div>
+            <div class="zone-sub">Ütü, süpürge, kablo ve sigorta kontrolleri</div>
+          </div>
+          <span class="tag">Yakında</span>
+        </button>
+
+        <button class="zone-btn" disabled>
+          <div>
+            <div class="zone-title">3. Beyaz Eşya Servisi</div>
+            <div class="zone-sub">Çamaşır makinesi pompası ve soketler</div>
+          </div>
+          <span class="tag">Yakında</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="gameView" class="card hidden">
+      <div class="top-row">
+        <button class="ghost-btn" id="backBtn">← Menü</button>
+        <div class="pill">Hata: <span id="errVal">0</span>/3</div>
+      </div>
+
+      <div class="progress"><div id="progBar"></div></div>
+
+      <div class="stage">
+        <div class="machine-box">
+          <div class="machine-head">
+            <span id="levelName">Dikiş Makinesi</span>
+            <span id="stepCounter">Adım 1/5</span>
+          </div>
+          <div class="parts-grid" id="partsGrid"></div>
+        </div>
+
+        <div id="hintText" style="font-size:13px; color:#cbd5e1;"></div>
+      </div>
+
+      <div class="tools-label">Alet Çantası (Önce aleti seç, sonra ilgili parçaya dokun)</div>
+      <div class="tools" id="toolsGrid"></div>
+
+      <div class="status" id="statusBox">Başlamak için bir alet seç ve vurgulanan parçaya dokun.</div>
+      <button class="primary-btn hidden" id="retryBtn">Tekrar Dene / Yeni Tamir</button>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "ev_tamir_atolyesi_v1";
+
+    const TOOLS = [
+      { id: "screwdriver", label: "🪛 Tornavida" },
+      { id: "tweezers", label: "🥢 Cımbız" },
+      { id: "bobbin", label: "🧵 Mekik" },
+      { id: "oil", label: "🛢️ Yağdanlık" }
+    ];
+
+    const LEVELS = [
+      {
+        id: "sewing-1",
+        title: "Dikiş Makinesi — Mekik & İplik",
+        parts: [
+          { id: "screws", label: "Alt Kapak Vidaları" },
+          { id: "thread", label: "Sıkışan İplik" },
+          { id: "bobbinCase", label: "Mekik Yatağı" },
+          { id: "cover", label: "Kapak & Test" }
+        ],
+        steps: [
+          { part: "screws", tool: "screwdriver", hint: "Kapak vidalarını sök.", doneText: "Vidalar söküldü." },
+          { part: "thread", tool: "tweezers", hint: "Sıkışan ipliği temizle.", doneText: "İplik temizlendi." },
+          { part: "bobbinCase", tool: "bobbin", hint: "Yeni mekiği yerleştir.", doneText: "Yeni mekik takıldı." },
+          { part: "bobbinCase", tool: "oil", hint: "Mekik yatağını yağla.", doneText: "Yağlama tamam." },
+          { part: "cover", tool: "screwdriver", hint: "Kapağı kapatıp sık.", doneText: "Makine çalışıyor! Dikiş testi başarılı." }
+        ]
+      }
+    ];
+
+    let state = loadState();
+    let activeTool = TOOLS[0].id;
+    let stepIndex = 0;
+    let errors = 0;
+    let finished = false;
+
+    const menuView = document.getElementById("menuView");
+    const gameView = document.getElementById("gameView");
+    const partsGrid = document.getElementById("partsGrid");
+    const toolsGrid = document.getElementById("toolsGrid");
+    const statusBox = document.getElementById("statusBox");
+    const hintText = document.getElementById("hintText");
+    const progBar = document.getElementById("progBar");
+    const stepCounter = document.getElementById("stepCounter");
+    const errVal = document.getElementById("errVal");
+    const scoreVal = document.getElementById("scoreVal");
+    const retryBtn = document.getElementById("retryBtn");
+    const sewingBadge = document.getElementById("sewingBadge");
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { score: 0, completed: {} };
+      } catch {
+        return { score: 0, completed: {} };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function beep(freq = 520, duration = 0.09, type = "sine") {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch {}
+    }
+
+    function syncHeader() {
+      scoreVal.textContent = state.score;
+      if (state.completed["sewing-1"]) {
+        sewingBadge.textContent = "Tamamlandı";
+        sewingBadge.className = "tag done";
+      }
+    }
+
+    function renderTools() {
+      toolsGrid.innerHTML = "";
+      TOOLS.forEach(t => {
+        const btn = document.createElement("button");
+        btn.className = "tool-btn" + (t.id === activeTool ? " active" : "");
+        btn.textContent = t.label;
+        btn.onclick = () => {
+          activeTool = t.id;
+          renderTools();
+        };
+        toolsGrid.appendChild(btn);
+      });
+    }
+
+    function renderLevel() {
+      const level = LEVELS[0];
+      const currentStep = level.steps[stepIndex];
+      stepCounter.textContent = finished
+        ? `Tamamlandı ${level.steps.length}/${level.steps.length}`
+        : `Adım ${stepIndex + 1}/${level.steps.length}`;
+      errVal.textContent = errors;
+      progBar.style.width = `${(stepIndex / level.steps.length) * 100}%`;
+      hintText.textContent = finished ? "Test dikişi temiz! İstersen tekrar oynayabilirsin." : `İpucu: ${currentStep.hint}`;
+
+      partsGrid.innerHTML = "";
+      level.parts.forEach(p => {
+        const btn = document.createElement("button");
+        const isTarget = !finished && currentStep && currentStep.part === p.id;
+        const isDone = finished || level.steps.slice(0, stepIndex).some(s => s.part === p.id) && !isTarget;
+        btn.className = "part-btn" + (isTarget ? " target" : "") + (isDone ? " done" : "");
+        btn.textContent = p.label;
+        btn.onclick = () => handlePartTap(p.id);
+        partsGrid.appendChild(btn);
+      });
+    }
+
+    function handlePartTap(partId) {
+      if (finished) return;
+      const level = LEVELS[0];
+      const step = level.steps[stepIndex];
+
+      if (partId === step.part && activeTool === step.tool) {
+        beep(680, 0.1, "triangle");
+        stepIndex += 1;
+        statusBox.className = "status ok";
+        statusBox.textContent = step.doneText;
+
+        if (stepIndex >= level.steps.length) {
+          finished = true;
+          const earned = Math.max(50, 150 - errors * 25);
+          state.score += earned;
+          state.completed[level.id] = true;
+          saveState();
+          syncHeader();
+          progBar.style.width = "100%";
+          statusBox.textContent = `Tebrikler! Tamir bitti, +${earned} puan kazandın.`;
+          retryBtn.classList.remove("hidden");
+          beep(880, 0.18, "sine");
+        }
+        renderLevel();
+      } else {
+        errors += 1;
+        beep(210, 0.16, "sawtooth");
+        statusBox.className = "status err";
+        if (errors >= 3) {
+          finished = true;
+          statusBox.textContent = "3 hata hakkı doldu. Makine arızaya geçti, tekrar deneyebilirsin.";
+          retryBtn.classList.remove("hidden");
+        } else {
+          statusBox.textContent = "Yanlış alet veya parça. Alet çantasını ve vurgulanan parçayı kontrol et.";
+        }
+        renderLevel();
+      }
+    }
+
+    function startLevel() {
+      stepIndex = 0;
+      errors = 0;
+      finished = false;
+      retryBtn.classList.add("hidden");
+      statusBox.className = "status";
+      statusBox.textContent = "Başlamak için bir alet seç ve vurgulanan parçaya dokun.";
+      menuView.classList.add("hidden");
+      gameView.classList.remove("hidden");
+      renderTools();
+      renderLevel();
+    }
+
+    document.getElementById("openSewingBtn").onclick = startLevel;
+    document.getElementById("retryBtn").onclick = startLevel;
+    document.getElementById("backBtn").onclick = () => {
+      gameView.classList.add("hidden");
+      menuView.classList.remove("hidden");
+      syncHeader();
+    };
+
+    syncHeader();
+  </script>
+</body>
+</html>
